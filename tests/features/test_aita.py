@@ -145,9 +145,7 @@ async def test_aita_verdict_button_reveals_and_disables(monkeypatch):
 
     assert "Not the A-hole" in click.text
     assert button.disabled
-    assert sent.message is not None
-    assert len(sent.message.edits) == 1
-    assert sent.message.edits[0]["view"] is view
+    assert click.sent[0].view is view  # the click edited its message to disable the button
 
     # Also verify None verdict fallback.
     none_view = VerdictView(None)

@@ -17,7 +17,6 @@ DUCK_YELLOW = 0xF1C40F
 MAX_TITLE = 256
 MAX_DESCRIPTION = 3500
 MAX_SEEN_IDS = 200
-VIEW_TIMEOUT = 30 * 60
 
 VOTE_REACTIONS = ("🟢", "🔴", "🟡", "🔵")
 FOOTER_TEXT = "🟢 NTA · 🔴 YTA · 🟡 ESH · 🔵 NAH  - vote below"
@@ -65,19 +64,18 @@ def format_verdict(verdict: str | None) -> str:
 
 class VerdictView(discord.ui.View):
     def __init__(self, verdict: str | None):
-        super().__init__(timeout=VIEW_TIMEOUT)
+        # No timeout: the button keeps working until the bot restarts (a timed-out button would
+        # just say "interaction failed").
+        super().__init__(timeout=None)
         self.verdict = verdict
-        self.message: discord.WebhookMessage | None = None
 
     @discord.ui.button(label="Reveal Reddit's verdict", style=discord.ButtonStyle.secondary)
     async def reveal(self, interaction: discord.Interaction, button: discord.ui.Button):
+        # Disable the button through this click's own interaction: the original /aita
+        # interaction's token expires after 15 minutes, so editing through it would fail.
         button.disabled = True
-        await interaction.response.send_message(format_verdict(self.verdict))
-        if self.message is not None:
-            try:
-                await self.message.edit(view=self)
-            except discord.HTTPException as err:
-                log.warning("aita: failed to disable verdict button: %s", err)
+        await interaction.response.edit_message(view=self)
+        await interaction.followup.send(format_verdict(self.verdict))
 
 
 class Aita(commands.Cog):
@@ -115,7 +113,6 @@ class Aita(commands.Cog):
 
         view = VerdictView(post.get("verdict"))
         message = await interaction.followup.send(embed=embed, view=view, wait=True)
-        view.message = message
 
         try:
             for emoji in VOTE_REACTIONS:

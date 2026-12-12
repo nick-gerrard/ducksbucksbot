@@ -177,4 +177,5 @@ async def random_aita_post(exclude: set[str]) -> dict[str, Any] | None:
     listing = await fetch_listing()
     if listing is None:
         return None
-    return pick_post(listing, exclude)
+    # Once every recent post has been shown, repeats beat a misleading "Reddit is down".
+    return pick_post(listing, exclude) or pick_post(listing, set())
