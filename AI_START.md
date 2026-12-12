@@ -37,7 +37,7 @@ unless they ask you to change their own feature.
 - `discord`, `discord.app_commands`, `discord.ext`, `discord.ext.commands`, `discord.ext.tasks`,
   `discord.ui`
 - `ducksy.ducksbucks` (today's games and open bets), `ducksy.joke_sources` (jokes from free
-  joke sites), `ducksy.storage` (remember things),
+  joke sites), `ducksy.reddit` (posts from r/AmItheAsshole), `ducksy.storage` (remember things),
   `ducksy.media` (random server-hosted images), `ducksy.settings` (the main channel ID and
   timezone), other `ducksy.features.*` modules
 - From Python itself: `asyncio`, `collections`, `dataclasses`, `datetime`, `enum`, `functools`,

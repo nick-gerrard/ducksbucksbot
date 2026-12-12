@@ -11,6 +11,8 @@
 `call(command, interaction, *options)` runs a slash command method the way Discord would.
 After it runs, `i.text` is the last thing Duck$y said, `i.sent` lists every message (with
 their `embed`, `view`, `ephemeral`, ...), and `i.deferred` says whether it called `defer()`.
+When a command calls `followup.send(..., wait=True)`, it returns a `FakeMessage` (also
+stored on `sent.message`) that records `add_reaction()` calls and `edit()` updates.
 """
 
 from __future__ import annotations
@@ -35,9 +37,27 @@ class FakeUser:
 
 
 @dataclass
+class FakeMessage:
+    sent: Sent
+    reactions: list[str] = field(default_factory=list)
+    edits: list[dict[str, Any]] = field(default_factory=list)
+
+    async def add_reaction(self, emoji: Any) -> None:
+        self.reactions.append(str(emoji))
+
+    async def edit(self, **kwargs: Any) -> FakeMessage:
+        self.edits.append(kwargs)
+        self.sent.kwargs.update(kwargs)
+        if "content" in kwargs:
+            self.sent.content = kwargs["content"]
+        return self
+
+
+@dataclass
 class Sent:
     content: str | None
     kwargs: dict[str, Any]
+    message: FakeMessage | None = None
 
     def __getattr__(self, name: str) -> Any:  # sent.embed, sent.view, sent.ephemeral
         return self.kwargs.get(name)
@@ -70,9 +90,14 @@ class _Followup:
     def __init__(self, interaction: FakeInteraction):
         self._i = interaction
 
-    async def send(self, content: str | None = None, **kwargs: Any) -> None:
+    async def send(self, content: str | None = None, **kwargs: Any) -> FakeMessage | None:
         assert self._i.response.is_done(), "followup.send needs defer() or a reply first"
-        self._i.sent.append(Sent(content, kwargs))
+        sent = Sent(content, kwargs)
+        self._i.sent.append(sent)
+        if kwargs.get("wait"):
+            sent.message = FakeMessage(sent=sent)
+            return sent.message
+        return None
 
 
 @dataclass
