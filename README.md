@@ -31,6 +31,7 @@ ducksy/
     ghost_hunters.py  /ghosthunt: call the Ghost Hunters to fight the paranormal
     jokes.py        /joke: curated duck and gambling jokes, plus a dad-joke site
     magic8.py       /magic8: ask the magic duck a yes-or-no question
+    prop.py         /prop: propose a custom bet with a pop-up form
     quack.py        /quack, /coinflip (a small example to copy)
 scripts/safety_check.py   the safety gate every PR goes through
 tests/                    checks that run on every PR
