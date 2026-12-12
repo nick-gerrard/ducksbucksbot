@@ -16,6 +16,7 @@ the [guide](GUIDE.md) covers everything from setup to live in Discord. Looking f
 ducksy/
   bot.py            the core: loads every feature, keeps mentions safe, handles errors (Nick's)
   ducksbucks.py     reads games and bets from the DucksBucks site (Nick's)
+  joke_sources.py   fetches jokes from free joke sites for /joke and /dirtyjoke (Nick's)
   storage.py        lets features remember things between restarts (Nick's)
   settings.py       channel ID and timezone (Nick's)
   features/         ONE FILE PER FEATURE: this is where new stuff goes

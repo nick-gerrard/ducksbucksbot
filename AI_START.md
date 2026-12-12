@@ -36,7 +36,8 @@ unless they ask you to change their own feature.
 **Feature code may only import:**
 - `discord`, `discord.app_commands`, `discord.ext`, `discord.ext.commands`, `discord.ext.tasks`,
   `discord.ui`
-- `ducksy.ducksbucks` (today's games and open bets), `ducksy.storage` (remember things),
+- `ducksy.ducksbucks` (today's games and open bets), `ducksy.joke_sources` (jokes from free
+  joke sites), `ducksy.storage` (remember things),
   `ducksy.media` (random server-hosted images), `ducksy.settings` (the main channel ID and
   timezone), other `ducksy.features.*` modules
 - From Python itself: `asyncio`, `collections`, `dataclasses`, `datetime`, `enum`, `functools`,
