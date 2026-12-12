@@ -37,13 +37,11 @@ unless they ask you to change their own feature.
 **Feature code may only import:**
 - `discord`, `discord.app_commands`, `discord.ext`, `discord.ext.commands`, `discord.ext.tasks`,
   `discord.ui`
-- `ducksy.ai` (ask the AI to write short text replies), `ducksy.ducksbucks` (today's games and
-  open bets), `ducksy.joke_sources` (jokes from free joke sites), `ducksy.storage` (remember
-  things), `ducksy.media` (random server-hosted images), `ducksy.settings` (the main channel ID and
-- `ducksy.ducksbucks` (today's games and open bets), `ducksy.joke_sources` (jokes from free
-  joke sites), `ducksy.reddit` (posts from r/AmItheAsshole), `ducksy.storage` (remember things),
-  `ducksy.media` (random server-hosted images), `ducksy.settings` (the main channel ID and
-  timezone), `ducksy.web` (read JSON from approved websites), other `ducksy.features.*` modules
+- `ducksy.ai` (ask the AI for short text replies), `ducksy.ducksbucks` (today's games and open
+  bets), `ducksy.joke_sources` (jokes from free joke sites), `ducksy.media` (random
+  server-hosted images), `ducksy.reddit` (posts from r/AmItheAsshole), `ducksy.settings` (the
+  main channel ID and timezone), `ducksy.storage` (remember things), `ducksy.web` (read JSON from
+  approved websites), other `ducksy.features.*` modules
 - From Python itself: `asyncio`, `collections`, `dataclasses`, `datetime`, `enum`, `functools`,
   `itertools`, `json`, `logging`, `math`, `random`, `re`, `statistics`, `string`, `textwrap`,
   `typing`, `zoneinfo`, `__future__`
