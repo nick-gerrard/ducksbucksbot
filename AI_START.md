@@ -24,8 +24,9 @@ Nick approves and merges PRs. Once a PR is merged, it's live in Discord a few mi
    same branch so the PR updates.
 
 Never ask them to install anything, open a terminal, or edit files other than their feature.
-If an idea needs something outside these rules (another website, a new library, changing the
-bot core), say so kindly and tell them to ask Nick. Then build the closest thing that fits.
+If an idea needs something outside these rules (a website not yet approved in `ducksy.web`,
+a new library, changing the bot core), say so kindly and tell them to ask Nick. Then build
+the closest thing that fits.
 
 ## The rules (an automatic safety check rejects anything else)
 
@@ -42,14 +43,15 @@ unless they ask you to change their own feature.
 - `ducksy.ducksbucks` (today's games and open bets), `ducksy.joke_sources` (jokes from free
   joke sites), `ducksy.reddit` (posts from r/AmItheAsshole), `ducksy.storage` (remember things),
   `ducksy.media` (random server-hosted images), `ducksy.settings` (the main channel ID and
-  timezone), other `ducksy.features.*` modules
+  timezone), `ducksy.web` (read JSON from approved websites), other `ducksy.features.*` modules
 - From Python itself: `asyncio`, `collections`, `dataclasses`, `datetime`, `enum`, `functools`,
   `itertools`, `json`, `logging`, `math`, `random`, `re`, `statistics`, `string`, `textwrap`,
   `typing`, `zoneinfo`, `__future__`
 
 **Not allowed:**
 - files (`open`), and Python's `os`, `sys`, `subprocess` and `pathlib`
-- network or web requests (`requests`, `aiohttp`, `urllib`, `socket`)
+- direct network or web requests (`requests`, `aiohttp`, `urllib`, `socket`) — use
+  `ducksy.web` for approved websites, or ask Nick to approve a new one
 - `eval`, `exec`, `compile`, `getattr`, `setattr`, `__import__`
 - any name or attribute starting with `_`
 - `discord.File`, `.http`, `.token`, `.ws`, `.close()`, `.leave()`, `.ban()`, `.kick()`
@@ -219,6 +221,44 @@ async def pep_talk(self, interaction: discord.Interaction, team: str):
   unavailable, so always fall back to `ai.limits_message()`.
 - Whatever users type into the prompt goes to Google's Gemini API, so don't send secrets or private
   info.
+
+### Reading from approved websites
+
+Use `ducksy.web` to fetch JSON from sites Nick has approved (see `APPROVED_SITES` in
+`ducksy/web.py`). Always `defer()` first and handle `None` in case the site is slow or down.
+If a feature needs a site that isn't on the list yet, ask Nick to approve it.
+
+```python
+from ducksy import web
+
+
+@app_commands.command(name="weather", description="Check the weather in a city")
+async def weather(self, interaction: discord.Interaction, city: str):
+    await interaction.response.defer()
+    geo = await web.get_json(
+        "https://geocoding-api.open-meteo.com/v1/search",
+        params={"name": city, "count": 1},
+    )
+    results = geo.get("results") if isinstance(geo, dict) else None
+    if not results:
+        await interaction.followup.send(f"Couldn't find `{city}`.")
+        return
+    place = results[0]
+    forecast = await web.get_json(
+        "https://api.open-meteo.com/v1/forecast",
+        params={
+            "latitude": place["latitude"],
+            "longitude": place["longitude"],
+            "current": "temperature_2m",
+            "temperature_unit": "fahrenheit",
+        },
+    )
+    temp = forecast.get("current", {}).get("temperature_2m") if isinstance(forecast, dict) else None
+    if temp is None:
+        await interaction.followup.send("Weather site didn't answer. Try again in a bit.")
+        return
+    await interaction.followup.send(f"{place['name']}: {temp}°F")
+```
 
 ### Posting on a schedule
 

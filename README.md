@@ -21,6 +21,7 @@ ducksy/
   reddit.py         fetches r/AmItheAsshole posts from Reddit for /aita (Nick's)
   storage.py        lets features remember things between restarts (Nick's)
   settings.py       channel ID and timezone (Nick's)
+  web.py            reads JSON from Nick-approved websites (Nick's)
   features/         ONE FILE PER FEATURE: this is where new stuff goes
     ask.py          /ask (example feature using ducksy.ai)
     aita.py         /aita: random r/AmItheAsshole post to vote on
