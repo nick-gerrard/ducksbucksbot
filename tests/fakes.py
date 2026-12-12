@@ -13,6 +13,8 @@ After it runs, `i.text` is the last thing Duck$y said, `i.sent` lists every mess
 their `embed`, `view`, `ephemeral`, ...), and `i.deferred` says whether it called `defer()`.
 When a command calls `followup.send(..., wait=True)`, it returns a `FakeMessage` (also
 stored on `sent.message`) that records `add_reaction()` calls and `edit()` updates.
+When a command calls `response.send_modal(modal)`, the modal is stored on `i.modal`, and
+`submit_modal(modal, interaction, ...)` fills its text inputs and runs `on_submit`.
 """
 
 from __future__ import annotations
@@ -85,6 +87,13 @@ class _Response:
         self._done = True
         self._i.sent.append(Sent(content, kwargs))
 
+    async def send_modal(self, modal: Any) -> None:
+        assert not self._done, (
+            "send_modal() must be the first response (don't defer or reply first)"
+        )
+        self._done = True
+        self._i.modal = modal
+
 
 class _Followup:
     def __init__(self, interaction: FakeInteraction):
@@ -107,6 +116,7 @@ class FakeInteraction:
     guild_id: int = 99
     sent: list[Sent] = field(default_factory=list)
     deferred: bool = False
+    modal: Any = None
 
     def __post_init__(self) -> None:
         self.response = _Response(self)
@@ -121,3 +131,38 @@ class FakeInteraction:
 async def call(command: Any, interaction: FakeInteraction, *args: Any, **kwargs: Any) -> None:
     """Run a slash command (e.g. `cog.quack`) with a fake interaction and its options."""
     await command.callback(command.binding, interaction, *args, **kwargs)
+
+
+# --- Modal helpers ---
+
+
+def _find_modal_input(modal: Any, key: str) -> Any:
+    """Find a TextInput on `modal` by attribute name, custom_id, or label."""
+    candidate = getattr(modal, key, None)
+    if candidate is not None and hasattr(candidate, "custom_id"):
+        return candidate
+    for child in modal.walk_children():
+        if getattr(child, "custom_id", None) == key:
+            return child
+    for child in modal.walk_children():
+        if getattr(child, "label", None) == key:
+            return child
+    raise KeyError(f"no modal input matching {key!r}")
+
+
+async def submit_modal(
+    modal: Any,
+    interaction: FakeInteraction,
+    values: dict[str, str] | None = None,
+    **field_values: str,
+) -> None:
+    """Fill a discord.ui.Modal's text inputs and run its `on_submit` callback."""
+    merged = {**(values or {}), **field_values}
+    # TextInput.value is read-only in discord.py; simulate Discord's modal-submit component
+    # payload via modal._refresh() so .value is populated through discord.py's normal path.
+    components = [
+        {"type": 4, "custom_id": _find_modal_input(modal, key).custom_id, "value": value}
+        for key, value in merged.items()
+    ]
+    modal._refresh(interaction, components, {})
+    await modal.on_submit(interaction)

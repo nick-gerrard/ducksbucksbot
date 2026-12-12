@@ -167,6 +167,30 @@ class FlipView(discord.ui.View):
 #     await interaction.response.send_message("Heads!", view=FlipView())
 ```
 
+### Pop-up forms
+
+```python
+class BetForm(discord.ui.Modal, title="Quick bet"):
+    pick = discord.ui.TextInput(label="What's the bet?", max_length=100)
+    stakes = discord.ui.TextInput(label="Stakes", max_length=50, required=False)
+
+    async def on_submit(self, interaction: discord.Interaction):
+        stakes = self.stakes.value or "bragging rights"
+        await interaction.response.send_message(
+            f"{interaction.user.display_name} bets on **{self.pick.value}** ({stakes})"
+        )
+
+
+@app_commands.command(name="quickbet", description="Open a pop-up form to propose a bet")
+async def quickbet(self, interaction: discord.Interaction):
+    await interaction.response.send_modal(BetForm())
+```
+
+- A form can have at most 5 fields.
+- A command can only open a form as its **first** response — don't call `defer()` before
+  `send_modal()`.
+- `on_submit` must reply within 3 seconds (or call `defer()` first if it does slow work).
+
 ### Fancy messages (embeds)
 
 ```python
