@@ -40,9 +40,8 @@ unless they ask you to change their own feature.
 - `ducksy.ai` (ask the AI for short text replies), `ducksy.ducksbucks` (today's games and open
   bets), `ducksy.joke_sources` (jokes from free joke sites), `ducksy.media` (random
   server-hosted images), `ducksy.reactions` (tally and respond to reactions on Duck$y's messages),
-  `ducksy.reddit` (posts from r/AmItheAsshole), `ducksy.settings` (the main channel ID and
-  timezone), `ducksy.storage` (remember things), `ducksy.web` (read JSON from approved websites),
-  other `ducksy.features.*` modules
+  `ducksy.settings` (the main channel ID and timezone), `ducksy.storage` (remember things),
+  `ducksy.web` (read JSON from approved websites), other `ducksy.features.*` modules
 - From Python itself: `asyncio`, `collections`, `dataclasses`, `datetime`, `enum`, `functools`,
   `itertools`, `json`, `logging`, `math`, `random`, `re`, `statistics`, `string`, `textwrap`,
   `typing`, `zoneinfo`, `__future__`

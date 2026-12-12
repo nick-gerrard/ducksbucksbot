@@ -47,7 +47,6 @@ ALLOWED_IMPORTS = {
     "ducksy.joke_sources",
     "ducksy.media",
     "ducksy.reactions",
-    "ducksy.reddit",
     "ducksy.settings",
     "ducksy.storage",
     "ducksy.web",

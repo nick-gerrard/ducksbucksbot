@@ -1,56 +1,70 @@
-"""Tests for /aita, with Reddit faked out."""
+"""Tests for /aita, with ducksy.web faked out."""
 
 from typing import Any
 
 import discord
+import pytest
 
-from ducksy import reddit
+from ducksy import web
 from ducksy.features import aita
 from ducksy.features.aita import (
+    DATASET_URL,
     DUCK_YELLOW,
     FOOTER_TEXT,
+    MAX_ATTEMPTS,
     MAX_DESCRIPTION,
-    MAX_SEEN_IDS,
     MAX_TITLE,
     NO_POST,
     NO_VERDICT,
+    VERDICT_TO_EMOJI,
     VOTE_REACTIONS,
     Aita,
     VerdictView,
 )
-from ducksy.storage import Store
 from tests.fakes import FakeInteraction, FakeReaction, FakeReactionMessage, FakeUser, call
 
+GOOD_BODY = (
+    "I promised the group chat I would play it safe this weekend, and then I put every single "
+    "DucksBuck we had on a nine-leg parlay featuring three backup quarterbacks and a rain delay. "
+    "Now everybody is mad at me even though it felt like an absolute lock at the time."
+)
 
-def sample_post(**overrides: Any) -> dict[str, Any]:
-    post: dict[str, Any] = {
-        "id": "post1",
-        "title": "AITA for betting all our DucksBucks on a 9-leg parlay?",
-        "text": "It felt like a lock.",
-        "url": "https://www.reddit.com/r/AmItheAsshole/comments/post1/parlay/",
-        "verdict": "Asshole",
-    }
-    post.update(overrides)
-    return post
+
+def sample_payload(
+    title: str = "AITA for betting all our DucksBucks on a 9-leg parlay?",
+    body: str = GOOD_BODY,
+    label: str | None = "Asshole",
+) -> dict[str, Any]:
+    return {"rows": [{"row": {"title": title, "body": body, "label": label}}]}
 
 
 async def test_aita_posts_embed_and_adds_reactions(monkeypatch):
-    async def fake_random(exclude: set[str]):
-        return sample_post()
+    calls: list[tuple[str, dict[str, Any] | None]] = []
 
-    monkeypatch.setattr(reddit, "random_aita_post", fake_random)
+    async def fake_get_json(url: str, params: dict[str, Any] | None = None):
+        calls.append((url, params))
+        return sample_payload()
+
+    monkeypatch.setattr(web, "get_json", fake_get_json)
     cog = Aita(bot=None)  # type: ignore[arg-type]
     i = FakeInteraction()
 
     await call(cog.aita, i)
 
     assert i.deferred
+    assert len(calls) == 1
+    assert calls[0][0] == DATASET_URL
+    assert calls[0][1] is not None
+    assert calls[0][1]["dataset"] == "awhall/aita_21-10_23-09"
+    assert calls[0][1]["length"] == 1
+    assert isinstance(calls[0][1]["offset"], int)
+
     sent = i.sent[-1]
     embed = sent.embed
     assert isinstance(embed, discord.Embed)
     assert embed.title == "AITA for betting all our DucksBucks on a 9-leg parlay?"
-    assert embed.url == "https://www.reddit.com/r/AmItheAsshole/comments/post1/parlay/"
-    assert embed.description == "It felt like a lock."
+    assert embed.url is None
+    assert embed.description == GOOD_BODY
     assert embed.color == discord.Color(DUCK_YELLOW)
     assert embed.footer.text == FOOTER_TEXT
     assert isinstance(sent.view, VerdictView)
@@ -58,15 +72,109 @@ async def test_aita_posts_embed_and_adds_reactions(monkeypatch):
     assert sent.message.reactions == list(VOTE_REACTIONS)
 
 
+async def test_aita_retries_bad_rows_and_uses_next_good_one(monkeypatch):
+    responses: list[dict[str, Any] | None] = [
+        sample_payload(body="[removed]"),
+        sample_payload(title="AITA for watching PORN in the office?"),
+        sample_payload(body="Too short."),
+        sample_payload(title="AITA for eating the last slice?", label="Not the A-hole"),
+    ]
+
+    async def fake_get_json(url: str, params: dict[str, Any] | None = None):
+        return responses.pop(0)
+
+    monkeypatch.setattr(web, "get_json", fake_get_json)
+    cog = Aita(bot=None)  # type: ignore[arg-type]
+    i = FakeInteraction()
+
+    await call(cog.aita, i)
+
+    assert responses == []
+    embed = i.sent[-1].embed
+    assert isinstance(embed, discord.Embed)
+    assert embed.title == "AITA for eating the last slice?"
+    assert embed.description == GOOD_BODY
+
+
+async def test_aita_retries_deleted_and_body_skip_word(monkeypatch):
+    responses: list[dict[str, Any] | None] = [
+        sample_payload(body="[deleted]"),
+        sample_payload(body=GOOD_BODY + " Also something about a fetish."),
+        sample_payload(title="AITA for keeping the trophy?"),
+    ]
+
+    async def fake_get_json(url: str, params: dict[str, Any] | None = None):
+        return responses.pop(0)
+
+    monkeypatch.setattr(web, "get_json", fake_get_json)
+    cog = Aita(bot=None)  # type: ignore[arg-type]
+    i = FakeInteraction()
+
+    await call(cog.aita, i)
+
+    assert responses == []
+    embed = i.sent[-1].embed
+    assert isinstance(embed, discord.Embed)
+    assert embed.title == "AITA for keeping the trophy?"
+
+
+def test_extract_story_uses_word_boundaries_for_skip_words():
+    # "grape" contains "rape" as a substring, so word-boundary matching must allow it.
+    story = aita.extract_story(
+        sample_payload(title="AITA for eating the last grape?", body=GOOD_BODY)
+    )
+    assert story is not None
+    assert story["title"] == "AITA for eating the last grape?"
+
+
+async def test_aita_gives_up_after_four_none_responses(monkeypatch):
+    attempts = 0
+
+    async def fake_get_json(url: str, params: dict[str, Any] | None = None):
+        nonlocal attempts
+        attempts += 1
+        return None
+
+    monkeypatch.setattr(web, "get_json", fake_get_json)
+    cog = Aita(bot=None)  # type: ignore[arg-type]
+    i = FakeInteraction()
+
+    await call(cog.aita, i)
+
+    assert i.deferred
+    assert attempts == MAX_ATTEMPTS
+    assert i.text == NO_POST
+    assert i.sent[-1].embed is None
+
+
+async def test_aita_gives_up_after_four_bad_rows(monkeypatch):
+    attempts = 0
+
+    async def fake_get_json(url: str, params: dict[str, Any] | None = None):
+        nonlocal attempts
+        attempts += 1
+        return sample_payload(body="[removed]")
+
+    monkeypatch.setattr(web, "get_json", fake_get_json)
+    cog = Aita(bot=None)  # type: ignore[arg-type]
+    i = FakeInteraction()
+
+    await call(cog.aita, i)
+
+    assert i.deferred
+    assert attempts == MAX_ATTEMPTS
+    assert i.text == NO_POST
+    assert i.sent[-1].embed is None
+
+
 async def test_aita_truncates_long_title_and_description(monkeypatch):
     long_title = "A" * (MAX_TITLE + 40)
-    long_text = "B" * (MAX_DESCRIPTION + 500)
-    url = "https://www.reddit.com/r/AmItheAsshole/comments/long1/story/"
+    long_body = "B" * (MAX_DESCRIPTION + 500)
 
-    async def fake_random(exclude: set[str]):
-        return sample_post(id="long1", title=long_title, text=long_text, url=url)
+    async def fake_get_json(url: str, params: dict[str, Any] | None = None):
+        return sample_payload(title=long_title, body=long_body)
 
-    monkeypatch.setattr(reddit, "random_aita_post", fake_random)
+    monkeypatch.setattr(web, "get_json", fake_get_json)
     cog = Aita(bot=None)  # type: ignore[arg-type]
     i = FakeInteraction()
 
@@ -77,58 +185,39 @@ async def test_aita_truncates_long_title_and_description(monkeypatch):
     assert len(embed.title) == MAX_TITLE
     assert embed.title.endswith("…")
     assert embed.description is not None
-    assert embed.description.endswith(f"…\n\n[Read the rest on Reddit]({url})")
+    assert embed.description.endswith("…\n\n*(story trimmed)*")
     assert len(embed.description) <= 4096
 
 
-async def test_aita_handles_reddit_failure(monkeypatch):
-    async def fake_random(exclude: set[str]):
-        return None
-
-    monkeypatch.setattr(reddit, "random_aita_post", fake_random)
-    cog = Aita(bot=None)  # type: ignore[arg-type]
-    i = FakeInteraction()
-
-    await call(cog.aita, i)
-
-    assert i.deferred
-    assert i.text == NO_POST
-    assert i.sent[-1].embed is None
-
-
-async def test_aita_tracks_and_caps_exclude_ids(monkeypatch):
-    seen_calls: list[set[str]] = []
-    posts = [sample_post(id="p1"), sample_post(id="p2")]
-
-    async def fake_random(exclude: set[str]):
-        seen_calls.append(set(exclude))
-        return posts.pop(0)
-
-    monkeypatch.setattr(reddit, "random_aita_post", fake_random)
-    cog = Aita(bot=None)  # type: ignore[arg-type]
-
-    # Pre-seed MAX_SEEN_IDS old IDs to verify the cap.
-    store = Store("aita")
-    store.save({"seen": [f"old{n}" for n in range(MAX_SEEN_IDS)]})
-
-    await call(cog.aita, FakeInteraction())
-    await call(cog.aita, FakeInteraction())
-
-    assert "old0" in seen_calls[0]
-    assert "p1" not in seen_calls[0]
-    assert "p1" in seen_calls[1]
-    assert "old0" not in seen_calls[1]
-
-    saved = store.load()["seen"]
-    assert len(saved) == MAX_SEEN_IDS
-    assert saved[-2:] == ["p1", "p2"]
+@pytest.mark.parametrize(
+    ("raw_label", "expected_label", "expected_emoji"),
+    [
+        ("Not the A-hole", "Not the A-hole", "🟢"),
+        ("NOT THE A-HOLE", "Not the A-hole", "🟢"),
+        ("Asshole", "Asshole", "🔴"),
+        ("asshole", "Asshole", "🔴"),
+        ("Everyone Sucks", "Everyone Sucks", "🟡"),
+        ("everyone sucks", "Everyone Sucks", "🟡"),
+        ("No A-holes here", "No A-holes Here", "🔵"),
+        ("NO A-HOLES HERE", "No A-holes Here", "🔵"),
+        ("Not enough info", "Not Enough Info", None),
+        ("not enough info", "Not Enough Info", None),
+    ],
+)
+def test_verdict_mapping_for_each_dataset_label(
+    raw_label: str, expected_label: str, expected_emoji: str | None
+):
+    label = aita.verdict_label(raw_label)
+    assert label == expected_label
+    assert aita.format_verdict(raw_label) == f"Reddit's verdict: **{expected_label}** 🦆"
+    assert VERDICT_TO_EMOJI.get(label.lower()) == expected_emoji
 
 
 async def test_aita_verdict_button_reveals_and_disables(monkeypatch):
-    async def fake_random(exclude: set[str]):
-        return sample_post(verdict="Not the A-hole")
+    async def fake_get_json(url: str, params: dict[str, Any] | None = None):
+        return sample_payload(label="Not the A-hole")
 
-    monkeypatch.setattr(reddit, "random_aita_post", fake_random)
+    monkeypatch.setattr(web, "get_json", fake_get_json)
     cog = Aita(bot=None)  # type: ignore[arg-type]
     i = FakeInteraction()
     await call(cog.aita, i)
