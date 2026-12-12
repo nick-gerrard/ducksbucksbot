@@ -84,6 +84,7 @@ def _patch_session(
         "https://geocoding-api.open-meteo.com/v1/search",
         "https://opentdb.com/api.php?amount=1",
         "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
+        "https://datasets-server.huggingface.co/rows?dataset=awhall/aita_21-10_23-09&config=default&split=train&offset=0&length=1",
         "https://icanhazdadjoke.com:443/",
     ],
 )

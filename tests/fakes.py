@@ -15,10 +15,14 @@ When a command calls `followup.send(..., wait=True)`, it returns a `FakeMessage`
 stored on `sent.message`) that records `add_reaction()` calls and `edit()` updates.
 When a command calls `response.send_modal(modal)`, the modal is stored on `i.modal`, and
 `submit_modal(modal, interaction, ...)` fills its text inputs and runs `on_submit`.
+
+For reaction tests, `FakeReaction`, `FakeReactionMessage`, and `FakeRawReactionPayload`
+stand in for Discord's reaction objects and raw reaction events.
 """
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -118,6 +122,8 @@ class FakeInteraction:
     deferred: bool = False
     modal: Any = None
 
+    message: Any = None
+
     def __post_init__(self) -> None:
         self.response = _Response(self)
         self.followup = _Followup(self)
@@ -166,3 +172,42 @@ async def submit_modal(
     ]
     modal._refresh(interaction, components, {})
     await modal.on_submit(interaction)
+
+
+# --- Reaction fakes (kept separate from slash-command fakes above) ---
+
+
+@dataclass
+class FakeReaction:
+    emoji: str
+    reactors: list[FakeUser] = field(default_factory=list)
+    me: bool = False
+    count: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.count is None:
+            self.count = len(self.reactors)
+
+    async def users(self, *, limit: int | None = None) -> AsyncIterator[FakeUser]:
+        items = self.reactors if limit is None else self.reactors[:limit]
+        for user in items:
+            yield user
+
+
+@dataclass
+class FakeReactionMessage:
+    reactions: list[FakeReaction] = field(default_factory=list)
+    id: int = 1000
+
+    async def fetch(self) -> FakeReactionMessage:
+        return self
+
+
+@dataclass
+class FakeRawReactionPayload:
+    emoji: str = "🔥"
+    message_id: int = 1000
+    channel_id: int = 42
+    user_id: int = 1234
+    message_author_id: int | None = 9999
+    member: FakeUser | None = None

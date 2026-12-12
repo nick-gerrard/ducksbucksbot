@@ -18,13 +18,13 @@ ducksy/
   bot.py            the core: loads every feature, keeps mentions safe, handles errors (Nick's)
   ducksbucks.py     reads games and bets from the DucksBucks site (Nick's)
   joke_sources.py   fetches dad jokes from a free joke site for /joke (Nick's)
-  reddit.py         fetches r/AmItheAsshole posts from Reddit for /aita (Nick's)
+  reactions.py      helpers for tallying and responding to reactions on Duck$y's messages (Nick's)
   storage.py        lets features remember things between restarts (Nick's)
   settings.py       channel ID and timezone (Nick's)
   web.py            reads JSON from Nick-approved websites (Nick's)
   features/         ONE FILE PER FEATURE: this is where new stuff goes
     ask.py          /ask (example feature using ducksy.ai)
-    aita.py         /aita: random r/AmItheAsshole post to vote on
+    aita.py         /aita: random r/AmItheAsshole story from the archive to vote on
     basics.py       /ping, /intro, /gamblers
     call.py         /call: ping the Apostates with a random meme
     daily_posts.py  /today, /bets, and the daily 10am and 6pm Eastern posts

@@ -39,6 +39,7 @@ APPROVED_SITES: dict[str, str] = {
     "geocoding-api.open-meteo.com": "city name -> coordinates for the weather API",
     "opentdb.com": "trivia questions",
     "site.api.espn.com": "live sports scores",
+    "datasets-server.huggingface.co": "AITA story archive for /aita (public, no key)",
 }
 
 log = logging.getLogger(__name__)
