@@ -1,4 +1,4 @@
-"""/joke and /dirtyjoke: Duck$y tells a joke fetched from a free joke site."""
+"""/joke: Duck$y tells a dad joke fetched from a free joke site."""
 
 import random
 
@@ -21,15 +21,6 @@ class Jokes(commands.Cog):
     async def joke(self, interaction: discord.Interaction):
         await interaction.response.defer()  # the joke site can take a moment
         text = await joke_sources.dad_joke(random.choice(KEYWORDS))
-        await interaction.followup.send(text or NO_JOKE)
-
-    # nsfw=True: Discord only offers this command in age-restricted channels.
-    @app_commands.command(
-        name="dirtyjoke", description="Duck$y tells a dirty joke (age-restricted channels only)", nsfw=True
-    )
-    async def dirtyjoke(self, interaction: discord.Interaction):
-        await interaction.response.defer()
-        text = await joke_sources.dirty_joke()
         await interaction.followup.send(text or NO_JOKE)
 
 
