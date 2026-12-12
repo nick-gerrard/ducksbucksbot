@@ -47,6 +47,7 @@ ALLOWED_IMPORTS = {
     "ducksy.media",
     "ducksy.settings",
     "ducksy.storage",
+    "ducksy.web",
     "enum",
     "functools",
     "itertools",

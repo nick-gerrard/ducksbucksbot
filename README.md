@@ -19,6 +19,7 @@ ducksy/
   joke_sources.py   fetches dad jokes from a free joke site for /joke (Nick's)
   storage.py        lets features remember things between restarts (Nick's)
   settings.py       channel ID and timezone (Nick's)
+  web.py            reads JSON from Nick-approved websites (Nick's)
   features/         ONE FILE PER FEATURE: this is where new stuff goes
     basics.py       /ping, /intro, /gamblers
     daily_posts.py  /today, /bets, and the daily 10am and 6pm Eastern posts
