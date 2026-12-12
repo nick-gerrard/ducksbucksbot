@@ -26,7 +26,11 @@ ducksy/
     ask.py          /ask (example feature using ducksy.ai)
     aita.py         /aita: random r/AmItheAsshole post to vote on
     basics.py       /ping, /intro, /gamblers
+    call.py         /call: ping the Apostates with a random meme
     daily_posts.py  /today, /bets, and the daily 10am and 6pm Eastern posts
+    ghost_hunters.py  /ghosthunt: call the Ghost Hunters to fight the paranormal
+    jokes.py        /joke: curated duck and gambling jokes, plus a dad-joke site
+    magic8.py       /magic8: ask the magic duck a yes-or-no question
     quack.py        /quack, /coinflip (a small example to copy)
 scripts/safety_check.py   the safety gate every PR goes through
 tests/                    checks that run on every PR
