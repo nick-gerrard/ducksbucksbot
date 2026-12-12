@@ -26,8 +26,9 @@ HEADERS = {
 }
 TIMEOUT = aiohttp.ClientTimeout(total=5)  # features defer() first, but don't keep people waiting
 
-# Dirty is fine; punching down is not. JokeAPI drops jokes with these flags before sending.
-DIRTY_BLACKLIST = "racist,sexist,religious,political"
+# Dirty, religious and political jokes are fine; racist and sexist ones are not.
+# JokeAPI drops jokes with these flags before sending.
+DIRTY_BLACKLIST = "racist,sexist"
 
 
 async def fetch_json(url: str, params: dict[str, str]) -> Any | None:
@@ -52,7 +53,7 @@ async def dad_joke(term: str) -> str | None:
 
 
 async def dirty_joke() -> str | None:
-    """A random NSFW joke (minus the hateful flags), or None if none came back."""
+    """A random NSFW joke (never racist or sexist), or None if none came back."""
     data = await fetch_json(JOKEAPI_URL, {"blacklistFlags": DIRTY_BLACKLIST, "amount": "10"})
     jokes = data.get("jokes", []) if isinstance(data, dict) else []
     # JokeAPI can't be asked for only-NSFW jokes, so ask for 10 and keep the dirty ones.
