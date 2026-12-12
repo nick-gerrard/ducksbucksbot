@@ -8,7 +8,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from ducksy import reddit
+from ducksy import reactions, reddit
 from ducksy.storage import Store
 
 log = logging.getLogger(__name__)
@@ -19,9 +19,16 @@ MAX_DESCRIPTION = 3500
 MAX_SEEN_IDS = 200
 
 VOTE_REACTIONS = ("🟢", "🔴", "🟡", "🔵")
+VOTE_LABELS = {
+    "🟢": "NTA",
+    "🔴": "YTA",
+    "🟡": "ESH",
+    "🔵": "NAH",
+}
 FOOTER_TEXT = "🟢 NTA · 🔴 YTA · 🟡 ESH · 🔵 NAH  - vote below"
 NO_POST = "Reddit won't talk to me right now. Go judge your friends instead. 🦆"
 NO_VERDICT = "Reddit hasn't ruled yet. You're the jury. 🦆"
+NO_VOTES = "Nobody voted. Cowards. 🦆"
 
 VERDICT_LABELS = {
     "nta": "Not the A-hole",
@@ -38,6 +45,13 @@ VERDICT_LABELS = {
     "not enough info": "Not Enough Info",
 }
 
+VERDICT_TO_EMOJI = {
+    "Not the A-hole": "🟢",
+    "Asshole": "🔴",
+    "Everyone Sucks": "🟡",
+    "No A-holes Here": "🔵",
+}
+
 
 def truncate_title(title: str) -> str:
     if len(title) <= MAX_TITLE:
@@ -52,14 +66,54 @@ def format_description(text: str, url: str) -> str:
     return f"{snippet}\n\n[Read the rest on Reddit]({url})"
 
 
-def format_verdict(verdict: str | None) -> str:
+def verdict_label(verdict: str | None) -> str | None:
     if not verdict or not verdict.strip():
-        return NO_VERDICT
+        return None
     # Unjudged posts can carry other flairs (e.g. "TL;DR", "Update"); those aren't verdicts.
-    label = VERDICT_LABELS.get(verdict.strip().lower())
+    return VERDICT_LABELS.get(verdict.strip().lower())
+
+
+def format_verdict(verdict: str | None) -> str:
+    label = verdict_label(verdict)
     if label is None:
         return NO_VERDICT
     return f"Reddit's verdict: **{label}** 🦆"
+
+
+def format_reveal(verdict: str | None, counts: dict[str, int] | None) -> str:
+    if counts is None:
+        return format_verdict(verdict)
+
+    if sum(counts.values()) == 0:
+        return f"{NO_VOTES}\n{format_verdict(verdict)}"
+
+    tally_text = reactions.format_tally(counts, VOTE_LABELS)
+    group_winner = reactions.winner(counts)
+    if group_winner is not None:
+        group_line = (
+            f"The group's vote: {tally_text} — **{group_winner} {VOTE_LABELS[group_winner]}** wins!"
+        )
+    else:
+        group_line = f"The group's vote: {tally_text} — **It's a tie!**"
+
+    label = verdict_label(verdict)
+    if label is None:
+        return f"{group_line}\n{NO_VERDICT}"
+
+    verdict_line = f"Reddit's verdict: **{label}**"
+    reddit_emoji = VERDICT_TO_EMOJI.get(label)
+    if reddit_emoji is None:
+        return f"{group_line}\n{verdict_line} 🦆"
+    if group_winner is None:
+        comparison = "The jury is hung — Reddit broke the tie. 🦆"
+    elif group_winner == reddit_emoji:
+        comparison = "The group agreed with Reddit! Great minds (and degenerates) think alike. 🦆"
+    else:
+        comparison = (
+            "The group disagreed with Reddit! Duck$y trusts the crew over strangers on the "
+            "internet. 🦆"
+        )
+    return f"{group_line}\n{verdict_line}\n{comparison}"
 
 
 class VerdictView(discord.ui.View):
@@ -75,7 +129,16 @@ class VerdictView(discord.ui.View):
         # interaction's token expires after 15 minutes, so editing through it would fail.
         button.disabled = True
         await interaction.response.edit_message(view=self)
-        await interaction.followup.send(format_verdict(self.verdict))
+
+        counts: dict[str, int] | None = None
+        if interaction.message is not None:
+            try:
+                fresh = await interaction.message.fetch()
+                counts = await reactions.tally(fresh, VOTE_REACTIONS)
+            except discord.HTTPException as err:
+                log.warning("aita: failed to fetch message for tally: %s", err)
+
+        await interaction.followup.send(format_reveal(self.verdict, counts))
 
 
 class Aita(commands.Cog):

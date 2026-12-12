@@ -19,7 +19,7 @@ from ducksy.features.aita import (
     VerdictView,
 )
 from ducksy.storage import Store
-from tests.fakes import FakeInteraction, call
+from tests.fakes import FakeInteraction, FakeReaction, FakeReactionMessage, FakeUser, call
 
 
 def sample_post(**overrides: Any) -> dict[str, Any]:
@@ -158,3 +158,72 @@ def test_format_verdict_ignores_flairs_that_are_not_verdicts():
     assert aita.format_verdict("Not the A-hole") == "Reddit's verdict: **Not the A-hole** 🦆"
     assert aita.format_verdict("TL;DR") == aita.NO_VERDICT
     assert aita.format_verdict(None) == aita.NO_VERDICT
+
+
+async def test_aita_reveal_tally_agreed_with_reddit():
+    ducksy = FakeUser(id=9999, name="Duck$y", bot=True)
+    humans = [FakeUser(id=n, name=f"P{n}", bot=False) for n in range(1, 5)]
+    msg = FakeReactionMessage(
+        reactions=[
+            FakeReaction(emoji="🟢", reactors=[ducksy, humans[0], humans[1], humans[2]], me=True),
+            FakeReaction(emoji="🔴", reactors=[ducksy, humans[3]], me=True),
+            FakeReaction(emoji="🟡", reactors=[ducksy], me=True),
+            FakeReaction(emoji="🔵", reactors=[ducksy], me=True),
+        ]
+    )
+    view = VerdictView("Not the A-hole")
+    click = FakeInteraction(message=msg)
+    await view.reveal.callback(click)  # type: ignore[arg-type]
+
+    assert "🟢 NTA 3 · 🔴 YTA 1 · 🟡 ESH 0 · 🔵 NAH 0" in click.text
+    assert "**🟢 NTA** wins!" in click.text
+    assert "Reddit's verdict: **Not the A-hole**" in click.text
+    assert "agreed with Reddit" in click.text
+
+
+async def test_aita_reveal_tally_disagreed_with_reddit():
+    ducksy = FakeUser(id=9999, name="Duck$y", bot=True)
+    humans = [FakeUser(id=n, name=f"P{n}", bot=False) for n in range(1, 4)]
+    msg = FakeReactionMessage(
+        reactions=[
+            FakeReaction(emoji="🟢", reactors=[ducksy, humans[0], humans[1]], me=True),
+            FakeReaction(emoji="🔴", reactors=[ducksy, humans[2]], me=True),
+        ]
+    )
+    view = VerdictView("Asshole")
+    click = FakeInteraction(message=msg)
+    await view.reveal.callback(click)  # type: ignore[arg-type]
+
+    assert "🟢 NTA 2 · 🔴 YTA 1 · 🟡 ESH 0 · 🔵 NAH 0" in click.text
+    assert "Reddit's verdict: **Asshole**" in click.text
+    assert "disagreed with Reddit" in click.text
+
+
+async def test_aita_reveal_tally_no_votes():
+    ducksy = FakeUser(id=9999, name="Duck$y", bot=True)
+    msg = FakeReactionMessage(
+        reactions=[FakeReaction(emoji=e, reactors=[ducksy], me=True) for e in VOTE_REACTIONS]
+    )
+    view = VerdictView("Asshole")
+    click = FakeInteraction(message=msg)
+    await view.reveal.callback(click)  # type: ignore[arg-type]
+
+    assert "Nobody voted. Cowards. 🦆" in click.text
+    assert "Reddit's verdict: **Asshole**" in click.text
+
+
+async def test_aita_reveal_tally_no_verdict():
+    ducksy = FakeUser(id=9999, name="Duck$y", bot=True)
+    alice = FakeUser(id=1, name="Alice", bot=False)
+    msg = FakeReactionMessage(
+        reactions=[FakeReaction(emoji="🔴", reactors=[ducksy, alice], me=True)]
+    )
+    view = VerdictView(None)
+    click = FakeInteraction(message=msg)
+    await view.reveal.callback(click)  # type: ignore[arg-type]
+
+    assert "🟢 NTA 0 · 🔴 YTA 1 · 🟡 ESH 0 · 🔵 NAH 0" in click.text
+    assert "**🔴 YTA** wins!" in click.text
+    assert NO_VERDICT in click.text
+    assert "agreed with Reddit" not in click.text
+    assert "disagreed with Reddit" not in click.text

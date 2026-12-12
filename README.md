@@ -18,6 +18,7 @@ ducksy/
   bot.py            the core: loads every feature, keeps mentions safe, handles errors (Nick's)
   ducksbucks.py     reads games and bets from the DucksBucks site (Nick's)
   joke_sources.py   fetches dad jokes from a free joke site for /joke (Nick's)
+  reactions.py      helpers for tallying and responding to reactions on Duck$y's messages (Nick's)
   reddit.py         fetches r/AmItheAsshole posts from Reddit for /aita (Nick's)
   storage.py        lets features remember things between restarts (Nick's)
   settings.py       channel ID and timezone (Nick's)

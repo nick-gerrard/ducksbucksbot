@@ -39,9 +39,10 @@ unless they ask you to change their own feature.
   `discord.ui`
 - `ducksy.ai` (ask the AI for short text replies), `ducksy.ducksbucks` (today's games and open
   bets), `ducksy.joke_sources` (jokes from free joke sites), `ducksy.media` (random
-  server-hosted images), `ducksy.reddit` (posts from r/AmItheAsshole), `ducksy.settings` (the
-  main channel ID and timezone), `ducksy.storage` (remember things), `ducksy.web` (read JSON from
-  approved websites), other `ducksy.features.*` modules
+  server-hosted images), `ducksy.reactions` (tally and respond to reactions on Duck$y's messages),
+  `ducksy.reddit` (posts from r/AmItheAsshole), `ducksy.settings` (the main channel ID and
+  timezone), `ducksy.storage` (remember things), `ducksy.web` (read JSON from approved websites),
+  other `ducksy.features.*` modules
 - From Python itself: `asyncio`, `collections`, `dataclasses`, `datetime`, `enum`, `functools`,
   `itertools`, `json`, `logging`, `math`, `random`, `re`, `statistics`, `string`, `textwrap`,
   `typing`, `zoneinfo`, `__future__`
@@ -191,6 +192,47 @@ async def quickbet(self, interaction: discord.Interaction):
   `send_modal()`.
 - `on_submit` must reply within 3 seconds (or call `defer()` first if it does slow work).
 
+### Reacting to reactions
+
+Duck$y can listen for reactions on its own messages (for example, voting on a poll or celebrating
+when one of Duck$y's posts gets enough 🔥):
+
+```python
+from ducksy import reactions
+from ducksy.storage import Store
+
+
+class Hype(commands.Cog):
+    def __init__(self, bot: commands.Bot):
+        self.bot = bot
+        self.store = Store("hype")
+
+    @commands.Cog.listener("on_raw_reaction_add")
+    async def on_fire(self, payload: discord.RawReactionActionEvent):
+        if str(payload.emoji) != "🔥":
+            return
+        if not reactions.is_vote_on_duckys_message(payload, self.bot):
+            return
+        data = self.store.load()
+        hyped = data.get("hyped", [])
+        if payload.message_id in hyped:
+            return
+        channel = self.bot.get_channel(payload.channel_id)
+        if not isinstance(channel, discord.abc.Messageable):
+            return
+        message = await channel.fetch_message(payload.message_id)
+        counts = await reactions.tally(message, ["🔥"])
+        if counts["🔥"] >= 5:
+            data["hyped"] = (hyped + [payload.message_id])[-200:]
+            self.store.save(data)
+            await channel.send("🔥 The crowd has spoken! That post is officially fire. 🦆")
+```
+
+- Only respond to reactions on Duck$y's own messages, and ignore bots (`reactions.is_vote_on_duckys_message(payload, self.bot)` checks both).
+- Don't spam: respond at most once per message by remembering message IDs in `Store`.
+- Use `reactions.tally(message, emojis)`, `reactions.format_tally(counts, labels)`, and `reactions.winner(counts)` to count non-bot votes on a Duck$y message.
+- Reactions can't be used to read chat — Duck$y still can't see what people type in normal messages.
+
 ### Fancy messages (embeds)
 
 ```python
@@ -312,9 +354,11 @@ class Morning(commands.Cog):
 
 **Duck$y can't read normal chat messages.** It doesn't have Discord's Message Content
 permission, so it never sees what people type in chat. Every feature has to start from a
-**slash command**, a **button or menu**, or a **schedule**. That rules out:
+**slash command**, a **button or menu**, a **schedule**, or a **reaction on Duck$y's own message**.
+That rules out:
 - replying when someone says a certain word ("whenever someone says Vegas…")
-- auto-reactions, chat logging, or word counters
+- auto-reactions to chat messages, chat logging, or word counters (reactions on Duck$y's own
+  messages are fine — see "Reacting to reactions" above)
 - "type your answer in chat" games (use buttons or a command option instead)
 
 `on_message` listeners and `wait_for("message")` are rejected by the safety check. If the
