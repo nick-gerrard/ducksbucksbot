@@ -43,6 +43,7 @@ ALLOWED_IMPORTS = {
     "discord.ext.tasks",
     "discord.ui",
     "ducksy.ducksbucks",
+    "ducksy.joke_sources",
     "ducksy.media",
     "ducksy.settings",
     "ducksy.storage",
