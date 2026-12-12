@@ -31,8 +31,10 @@ from ducksy.storage import Store
 
 log = logging.getLogger(__name__)
 
-# Current free-tier Flash model from https://ai.google.dev/gemini-api/docs/models
-DEFAULT_MODEL = "gemini-3.8-flash"
+# Flash-Lite with minimal thinking answers in about a second. Tested in December 2026: the
+# full Flash model took 40-60s on the free tier, often hit 503 "high demand", and spent the
+# reply budget thinking, so answers came back cut off. Override with env AI_MODEL.
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 API_URL_TEMPLATE = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 TIMEOUT = aiohttp.ClientTimeout(total=15)
 
@@ -223,6 +225,7 @@ async def ask(prompt: str, *, user_id: int, instructions: str = "") -> str | Non
         "generationConfig": {
             "maxOutputTokens": 300,
             "temperature": 0.9,
+            "thinkingConfig": {"thinkingLevel": "minimal"},  # see DEFAULT_MODEL
         },
         "safetySettings": [
             {"category": category, "threshold": "BLOCK_MEDIUM_AND_ABOVE"}
