@@ -36,9 +36,9 @@ unless they ask you to change their own feature.
 **Feature code may only import:**
 - `discord`, `discord.app_commands`, `discord.ext`, `discord.ext.commands`, `discord.ext.tasks`,
   `discord.ui`
-- `ducksy.ducksbucks` (today's games and open bets), `ducksy.joke_sources` (jokes from free
-  joke sites), `ducksy.storage` (remember things),
-  `ducksy.media` (random server-hosted images), `ducksy.settings` (the main channel ID and
+- `ducksy.ai` (ask the AI to write short text replies), `ducksy.ducksbucks` (today's games and
+  open bets), `ducksy.joke_sources` (jokes from free joke sites), `ducksy.storage` (remember
+  things), `ducksy.media` (random server-hosted images), `ducksy.settings` (the main channel ID and
   timezone), other `ducksy.features.*` modules
 - From Python itself: `asyncio`, `collections`, `dataclasses`, `datetime`, `enum`, `functools`,
   `itertools`, `json`, `logging`, `math`, `random`, `re`, `statistics`, `string`, `textwrap`,
@@ -193,6 +193,29 @@ async def biggest_bet(self, interaction: discord.Interaction):
 
 - Each bet has `challenger`, `challengee`, `amount`, `challenger_pick` and `challengee_pick`.
 - `await ducksbucks.todays_games()` returns games with `home`, `away` and `start_time`.
+
+### Asking the AI
+
+```python
+from ducksy import ai
+
+
+@app_commands.command(name="pep_talk", description="Get a Duck$y pep talk before a bet")
+async def pep_talk(self, interaction: discord.Interaction, team: str):
+    await interaction.response.defer()
+    reply = await ai.ask(
+        f"Give a short pep talk for betting on {team}.",
+        user_id=interaction.user.id,
+        instructions="Keep it to two punchy sentences about DucksBucks.",
+    )
+    await interaction.followup.send(reply or ai.limits_message())
+```
+
+- The AI can only write short text (no images, no web browsing, no actions).
+- It has daily limits and a short per-user cooldown; `ai.ask(...)` returns `None` when limited or
+  unavailable, so always fall back to `ai.limits_message()`.
+- Whatever users type into the prompt goes to Google's Gemini API, so don't send secrets or private
+  info.
 
 ### Posting on a schedule
 

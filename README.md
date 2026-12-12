@@ -14,12 +14,14 @@ the [guide](GUIDE.md) covers everything from setup to live in Discord. Looking f
 
 ```
 ducksy/
+  ai.py             reviewed door to Google Gemini for short text replies (Nick's)
   bot.py            the core: loads every feature, keeps mentions safe, handles errors (Nick's)
   ducksbucks.py     reads games and bets from the DucksBucks site (Nick's)
   joke_sources.py   fetches dad jokes from a free joke site for /joke (Nick's)
   storage.py        lets features remember things between restarts (Nick's)
   settings.py       channel ID and timezone (Nick's)
   features/         ONE FILE PER FEATURE: this is where new stuff goes
+    ask.py          /ask (example feature using ducksy.ai)
     basics.py       /ping, /intro, /gamblers
     daily_posts.py  /today, /bets, and the daily 10am and 6pm Eastern posts
     quack.py        /quack, /coinflip (a small example to copy)

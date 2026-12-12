@@ -42,6 +42,7 @@ ALLOWED_IMPORTS = {
     "discord.ext.commands",
     "discord.ext.tasks",
     "discord.ui",
+    "ducksy.ai",
     "ducksy.ducksbucks",
     "ducksy.joke_sources",
     "ducksy.media",
