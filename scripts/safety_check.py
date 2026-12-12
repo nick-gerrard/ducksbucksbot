@@ -48,6 +48,7 @@ ALLOWED_IMPORTS = {
     "ducksy.reddit",
     "ducksy.settings",
     "ducksy.storage",
+    "ducksy.web",
     "enum",
     "functools",
     "itertools",
