@@ -56,8 +56,10 @@ def format_description(text: str, url: str) -> str:
 def format_verdict(verdict: str | None) -> str:
     if not verdict or not verdict.strip():
         return NO_VERDICT
-    cleaned = verdict.strip()
-    label = VERDICT_LABELS.get(cleaned.lower(), cleaned)
+    # Unjudged posts can carry other flairs (e.g. "TL;DR", "Update"); those aren't verdicts.
+    label = VERDICT_LABELS.get(verdict.strip().lower())
+    if label is None:
+        return NO_VERDICT
     return f"Reddit's verdict: **{label}** 🦆"
 
 

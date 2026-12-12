@@ -5,6 +5,7 @@ from typing import Any
 import discord
 
 from ducksy import reddit
+from ducksy.features import aita
 from ducksy.features.aita import (
     DUCK_YELLOW,
     FOOTER_TEXT,
@@ -153,3 +154,9 @@ async def test_aita_verdict_button_reveals_and_disables(monkeypatch):
     click_none = FakeInteraction()
     await none_view.reveal.callback(click_none)  # type: ignore[arg-type]
     assert click_none.text == NO_VERDICT
+
+
+def test_format_verdict_ignores_flairs_that_are_not_verdicts():
+    assert aita.format_verdict("Not the A-hole") == "Reddit's verdict: **Not the A-hole** 🦆"
+    assert aita.format_verdict("TL;DR") == aita.NO_VERDICT
+    assert aita.format_verdict(None) == aita.NO_VERDICT

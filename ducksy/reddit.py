@@ -7,8 +7,8 @@ post".
 
 Two modes:
 - Unauthenticated (default): GET https://www.reddit.com/r/AmItheAsshole/top.json?t=week&limit=100
-  with a descriptive User-Agent. Works from some residential IPs, but Reddit commonly returns 403
-  to unauthenticated requests from server/datacenter IPs.
+  with a descriptive User-Agent. As of December 2026 Reddit answers this with 403 "Blocked" even
+  from home connections, so in practice /aita needs the OAuth mode below.
 - App-only OAuth: when both `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` are set in the
   environment, requests a bearer token from https://www.reddit.com/api/v1/access_token
   (grant_type=client_credentials) and fetches from
